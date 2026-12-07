@@ -22,6 +22,7 @@
    display:flex) would stay visible when marked hidden. This makes `hidden`
    mean hidden, everywhere. */
 [hidden] { display: none !important; }
+html.desktop-mode #app[hidden] { display: flex !important; }
 
 html, body {
   margin: 0;
@@ -134,8 +135,146 @@ html, body {
   background: none; border: none; color: var(--fg-muted);
   font-size: 19px; cursor: pointer; padding: 4px 8px;
 }
+.bar__btn--board {
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+}
+.bar__btn--board[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.board-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #1a1206;
+  font-size: 11px;
+}
+.board-count[hidden] { display: none; }
 
 /* -- log ---------------------------------------------------------------- */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.galaxy-pane {
+  flex: 0 0 38%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #05070d;
+  border-right: 1px solid var(--panel-border);
+}
+
+.galaxy-pane iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #05070d;
+}
+
+.board {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--bg);
+}
+
+.board__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.board__empty {
+  color: var(--fg-muted);
+  text-align: center;
+  padding: 40px 12px;
+}
+
+.board-card {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 14px;
+  overflow: hidden;
+}
+
+.board-card__title {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.board-card__value {
+  color: var(--accent);
+  font-size: 26px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.board-card__muted { color: var(--fg-muted); font-size: 13px; }
+.board-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--panel-border);
+  padding: 5px 0;
+  font-size: 13px;
+}
+.board-card__row span:last-child { color: var(--fg-muted); text-align: right; }
+.board-card__series { display: grid; gap: 6px; }
+.board-card__meter {
+  height: 9px;
+  margin: 8px 0;
+  border-radius: 99px;
+  background: var(--accent-dim);
+  overflow: hidden;
+}
+.board-card__meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.board-card__quote {
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+  font-style: italic;
+}
+.board-card__bar {
+  height: 7px;
+  background: var(--accent-dim);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.board-card__bar span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  background: var(--accent);
+}
+.board-card__asks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.board-card__ask {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 8px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
 
 .log {
   flex: 1;
@@ -145,6 +284,25 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .workspace { flex-direction: row; gap: 1px; background: var(--panel-border); }
+  .workspace > .log, .workspace > .board { flex: 1 1 50%; width: 50%; }
+  .board { border-left: 1px solid var(--panel-border); }
+}
+
+@media (min-width: 1100px) {
+  .workspace { flex-direction: row; gap: 1px; background: var(--panel-border); }
+  .workspace > .galaxy-pane { flex: 0 0 38%; width: 38%; }
+  .workspace > .log { flex: 1 1 31%; width: 31%; }
+  .workspace > .board { flex: 1 1 31%; width: 31%; }
+  .board { border-left: 1px solid var(--panel-border); }
+}
+
+@media (max-width: 899px) {
+  .board { padding: 16px; }
+  .board__grid { grid-template-columns: 1fr; }
 }
 
 .msg {

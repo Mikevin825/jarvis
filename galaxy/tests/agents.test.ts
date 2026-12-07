@@ -26,6 +26,18 @@ describe("the default constellation", () => {
     expect(DEFAULT_AGENTS.map((a) => a.id)).toEqual(["scout", "board", "mindmap"]);
   });
 
+  it("names the mindmap planet Memory and gives it a dockable panel", () => {
+    const memory = DEFAULT_AGENTS.find((agent) => agent.id === "mindmap");
+    expect(memory?.name).toBe("Memory");
+    expect(memory?.panelId).toBe("panel-mindmap");
+  });
+
+  it("gives Board and Memory distinct orbit positions", () => {
+    const board = DEFAULT_AGENTS.find((agent) => agent.id === "board");
+    const memory = DEFAULT_AGENTS.find((agent) => agent.id === "mindmap");
+    expect(board?.orbit.phase).not.toBe(memory?.orbit.phase);
+  });
+
   it("gives every agent a distinct starting phase", () => {
     const phases = DEFAULT_AGENTS.map((a) => a.orbit.phase);
     expect(new Set(phases).size).toBe(phases.length);

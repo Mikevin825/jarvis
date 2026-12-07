@@ -17,6 +17,12 @@ cp .env.example .env      # then edit .env and add your key
 
 The key lives in `.env`, which is git-ignored. It is never written into source.
 
+### Optional isolated browser (Layers 1–2)
+
+The browser runtime is opt-in and does not add web research or page actions yet.
+See [the isolated browser setup and security notes](docs/isolated-browser.md)
+before installing its separate Chromium binary.
+
 ## Run it
 
 ```bash
@@ -30,6 +36,26 @@ Non-interactive, for scripted checks:
 ```bash
 .venv/bin/python -m jarvis -m "my name is Mike" -m "what is my name?" --show-transcript
 ```
+
+## On desktop
+
+Launch JARVIS without using a terminal:
+
+```bash
+./jarvis-desktop
+```
+
+The desktop app opens three live sections: the Galaxy scene, text conversation,
+and visual Board, inside its own native WebKitGTK window (not a browser window).
+It starts the local JARVIS server automatically and closes the server it started
+when the app exits. A desktop menu entry is also installed at
+`~/.local/share/applications/jarvis.desktop`.
+The desktop app connects locally without asking for the phone pairing token;
+the token is still required when connecting from a phone over wifi.
+
+On Linux, the desktop window requires GTK 3 and WebKitGTK 4.1. On Debian/Ubuntu,
+install them with `sudo apt install gir1.2-webkit2-4.1 gir1.2-gtk-3.0`, then
+install the Python dependencies from `requirements.txt`.
 
 ## On your phone
 

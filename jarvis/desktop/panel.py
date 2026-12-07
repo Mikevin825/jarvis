@@ -25,6 +25,8 @@ import threading
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
+import webbrowser
+from pathlib import Path
 
 from ..gate import ConfirmationRequest
 from .gate import GuiGate
@@ -169,6 +171,20 @@ class DesktopPanel:
             cursor="hand2",
         ).pack(side="left", padx=(8, 0))
 
+        tk.Button(
+            controls,
+            text="Board",
+            command=self._open_board,
+            bg=PANEL,
+            fg=FG,
+            activebackground="#2a2f38",
+            activeforeground=FG,
+            relief="flat",
+            padx=12,
+            pady=6,
+            cursor="hand2",
+        ).pack(side="left", padx=(8, 0))
+
         self.hint = tk.Label(
             controls,
             text=f"or hold {self.ptt_description}",
@@ -201,6 +217,12 @@ class DesktopPanel:
 
     def _stop_speaking(self) -> None:
         self.loop.interrupt()
+
+    def _open_board(self) -> None:
+        """Open the board style-guide page beside the conversation."""
+        page = Path(__file__).resolve().parent.parent / "widget" / "style_guide.html"
+        if page.exists():
+            webbrowser.open(page.resolve().as_uri())
 
     # -- voice loop observers (called from the voice thread) ----------------
 

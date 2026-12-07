@@ -209,6 +209,15 @@ def test_system_prompt_falls_back_to_tone_without_a_file(tmp_path):
     assert "Sound like this" not in sp.stable
 
 
+def test_system_prompt_executes_explicit_widget_requests():
+    from jarvis.config import AssistantConfig
+
+    assistant = AssistantConfig(name="JARVIS", purpose="help", tone="crisp")
+    sp = build_system_prompt(assistant)
+    assert "call the show tool in that turn" in sp.stable
+    assert "Do not just describe a widget" in sp.stable
+
+
 def test_system_prompt_includes_the_current_time(tmp_path):
     from datetime import datetime, timezone
 

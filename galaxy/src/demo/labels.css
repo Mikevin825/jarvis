@@ -64,7 +64,7 @@
 
 /* Small screens: the constellation is hidden by the engine, and its labels
    with it. This is a belt-and-braces guard for the CSS-only path. */
-@media (max-width: 719px), (max-height: 479px) {
+@media (max-width: 399px), (max-height: 399px) {
   .labels {
     display: none;
   }
@@ -133,7 +133,7 @@
   min-height: 15px;
 }
 
-@media (max-width: 719px), (max-height: 479px) {
+@media (max-width: 599px), (max-height: 399px) {
   .agent-panels {
     display: none;
   }

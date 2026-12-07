@@ -230,7 +230,7 @@ export class GalaxyEngine {
 
     // Hide the constellation on small screens, where the labels would collide
     // with each other and the orb would be crowded.
-    const shouldShow = width >= 720 && height >= 480;
+    const shouldShow = width >= 400 && height >= 400;
     if (shouldShow !== this.constellationVisible) {
       this.constellationVisible = shouldShow;
       this.constellation.setVisible(shouldShow);

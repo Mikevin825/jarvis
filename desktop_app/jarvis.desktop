@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=JARVIS
+Comment=Galaxy, chat, and visual board
+Exec=/home/kingm/Desktop/jarvis/jarvis-desktop
+Icon=/home/kingm/Desktop/jarvis/desktop_app/icon.png
+Terminal=false
+Type=Application
+Categories=Utility;Office;
+StartupNotify=true

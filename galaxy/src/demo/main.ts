@@ -18,6 +18,9 @@ import { DEFAULT_AGENTS } from "../engine/agents/spec";
 import { JarvisBridge, exposeConsoleApi } from "./bridge";
 import { PanelLayer } from "./panels";
 
+const desktopEmbedded = new URLSearchParams(window.location.search).get("desktop") === "1";
+if (desktopEmbedded) document.body.classList.add("desktop-embedded");
+
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
 const stateName = document.getElementById("state-name")!;
 const fpsLabel = document.getElementById("fps")!;
@@ -28,8 +31,6 @@ const audioToggle = document.getElementById("audio-toggle")!;
 const perfToggle = document.getElementById("perf-toggle")!;
 const motionToggle = document.getElementById("motion-toggle")!;
 const micToggle = document.getElementById("mic-toggle")!;
-const themeToggle = document.getElementById("theme-toggle")!;
-
 const panels = new PanelLayer();
 for (const spec of DEFAULT_AGENTS) panels.create(spec);
 
@@ -155,24 +156,6 @@ motionToggle.addEventListener("click", () => {
   engine.setReducedMotion(reducedMotion);
   motionToggle.textContent = `reduced motion: ${reducedMotion ? "on" : "off"}`;
   motionToggle.setAttribute("aria-pressed", String(reducedMotion));
-});
-
-// Theme: default to OS preference, remember the choice.
-const storedTheme = localStorage.getItem("galaxy-theme");
-const osPrefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-let theme = storedTheme || (osPrefersLight ? "light" : "dark");
-document.documentElement.dataset.theme = theme;
-themeToggle.textContent = theme === "dark" ? "🌙" : "☀️";
-themeToggle.setAttribute("aria-pressed", String(theme === "light"));
-themeToggle.setAttribute("aria-label", `Theme: ${theme}`);
-themeToggle.addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem("galaxy-theme", theme);
-  themeToggle.textContent = theme === "dark" ? "🌙" : "☀️";
-  themeToggle.setAttribute("aria-pressed", String(theme === "light"));
-  themeToggle.setAttribute("aria-label", `Theme: ${theme}`);
-  engine.setLightMode(theme === "light" ? 1 : 0);
 });
 
 let micEnabled = true;

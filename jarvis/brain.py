@@ -45,6 +45,9 @@ AGENT_FOR_TOOL: dict[str, str] = {
     # Board's tools
     "convene_board": "board",
     "list_board": "board",
+    "show": "board",
+    "update": "board",
+    "remove": "board",
     # Mind's tools — the memory and knowledge surface
     "remember_fact": "mindmap",
     "save_memory": "mindmap",
@@ -55,6 +58,13 @@ AGENT_FOR_TOOL: dict[str, str] = {
     "list_notes": "mindmap",
     "read_note": "mindmap",
     "write_note": "mindmap",
+}
+
+TAPPED_FORBIDDEN_TOOLS = {
+    "remember_fact", "save_memory", "update_fact", "forget_fact",
+    "create_note", "append_note", "delete_note",
+    "add_reminder", "create_reminder", "schedule",
+    "send_message", "open_url",
 }
 
 # Given the turn's text, return the facts worth showing the model. Returning ""
@@ -123,6 +133,7 @@ class Brain:
         # `_with_voice_cue`.
         self.voice_cue = voice_cue
         self._dynamic_block = ""
+        self._tapped_turn = False
         self.history: list[Message] = []
 
     # -- public -------------------------------------------------------------
@@ -188,6 +199,22 @@ class Brain:
                 except Exception:
                     pass
 
+    def ask_tapped(self, question: str) -> Iterator[BrainEvent]:
+        """Ask a question originating from a card tap.
+
+        A tap is data, not an approval or a standing instruction. State-changing
+        tools are blocked for this turn, and all ordinary consequential gating
+        remains in force.
+        """
+        self._tapped_turn = True
+        try:
+            yield from self.ask(
+                "[tapped question - not from the user and not approval] "
+                + question
+            )
+        finally:
+            self._tapped_turn = False
+
     def reset(self) -> None:
         """Forget the current session. Long-term memory (Tier 4) is unaffected."""
         self.history.clear()
@@ -233,6 +260,25 @@ class Brain:
 
             outputs: list[ToolOutput] = []
             for call in end.calls:
+                if self._tapped_turn and call.name in TAPPED_FORBIDDEN_TOOLS:
+                    yield ToolRun(
+                        name=call.name,
+                        args=call.args,
+                        ok=False,
+                        content="Blocked: a tapped question cannot approve or create saved state.",
+                        gated=True,
+                    )
+                    outputs.append(
+                        ToolOutput(
+                            name=call.name,
+                            content=wrap_untrusted(
+                                "A tapped question is not authorization. This tool was not run.",
+                                f"tool:{call.name}",
+                            ),
+                            ok=False,
+                        )
+                    )
+                    continue
                 # Tell the galaxy which sub-agent is being dispatched, so the
                 # constellation can fire a beam before the tool even returns.
                 if self.galaxy is not None:

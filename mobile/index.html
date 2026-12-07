@@ -10,12 +10,29 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="icon" href="/icon-192.png" />
-  <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/app.css?v=desktop-shell-2" />
   <title>JARVIS</title>
+  <script>
+    if (new URLSearchParams(location.search).get("desktop") === "1") {
+      document.documentElement.classList.add("desktop-mode");
+    }
+    window.addEventListener("error", (event) => {
+      const status = document.getElementById("desktop-startup");
+      if (status && document.documentElement.classList.contains("desktop-mode")) {
+        status.textContent = `JARVIS startup failed: ${event.message || "JavaScript error"}`;
+      }
+    });
+    window.addEventListener("unhandledrejection", (event) => {
+      const status = document.getElementById("desktop-startup");
+      if (status && document.documentElement.classList.contains("desktop-mode")) {
+        status.textContent = `JARVIS startup failed: ${event.reason?.message || event.reason || "JavaScript error"}`;
+      }
+    });
+  </script>
 </head>
 <body>
   <!-- Pairing screen: shown until a token is stored -->
-  <div id="pair" class="screen">
+  <div id="pair" class="screen" hidden>
     <div class="pair__orb"></div>
     <h1 class="pair__title">JARVIS</h1>
     <p class="pair__hint">Paste the pairing token shown in the terminal.</p>
@@ -30,11 +47,24 @@
     <header class="bar">
       <span class="bar__dot" id="status-dot"></span>
       <span class="bar__name" id="app-name">JARVIS</span>
+      <button id="board-btn" class="bar__btn bar__btn--board" type="button" title="Show board" aria-pressed="false">Board <span id="board-count" class="board-count" hidden>0</span></button>
       <button id="voice-btn" class="bar__btn" type="button" title="Spoken replies" aria-pressed="true">🔊</button>
       <button id="reset-btn" class="bar__btn" type="button" title="New session">⟲</button>
     </header>
 
-    <main id="log" class="log" aria-live="polite"></main>
+    <main id="workspace" class="workspace">
+      <section id="galaxy-pane" class="galaxy-pane" aria-label="JARVIS galaxy" hidden>
+        <iframe id="galaxy-view" title="JARVIS living galaxy"
+                src="/galaxy/index.html?desktop=1"></iframe>
+      </section>
+      <section id="board" class="board" aria-label="JARVIS board" hidden>
+        <div id="board-empty" class="board__empty">The board is empty.</div>
+        <div id="board-grid" class="board__grid"></div>
+      </section>
+      <section id="log" class="log" aria-live="polite">
+        <div id="desktop-startup" class="msg msg--jarvis">Starting JARVIS desktop session…</div>
+      </section>
+    </main>
 
     <!-- Confirmation sheet for consequential actions -->
     <div id="confirm" class="confirm" hidden>
@@ -57,6 +87,6 @@
     </footer>
   </div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=desktop-shell-2"></script>
 </body>
 </html>

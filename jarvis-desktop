@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the JARVIS desktop panel.
+# Launch the integrated JARVIS desktop app.
 #
 # Kept as a script rather than baked into the .desktop file so the working
 # directory and venv are resolved relative to this file, not to wherever the
@@ -16,4 +16,4 @@ if [[ ! -x "$PY" ]]; then
 fi
 
 cd "$DIR"
-exec "$PY" -m jarvis.desktop "$@"
+exec "$PY" desktop_app/shell.py "$@"

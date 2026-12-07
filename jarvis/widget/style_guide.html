@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JARVIS Widget Style Guide</title>
+  <style>
+    :root { --bg:#f5f0e9; --panel:#fff; --fg:#2d3546; --muted:#5a6b7d; --accent:#0066cc; --good:#006600; --bad:#cc0000; --attention:#663300; }
+    [data-theme="dark"] { --bg:#14161a; --panel:#1c1f26; --fg:#e6e8ec; --muted:#8b93a1; --accent:#5aa9e6; --good:#98c379; --bad:#e06c75; --attention:#d2a848; }
+    body { margin:0; background:var(--bg); color:var(--fg); font:14px system-ui,sans-serif; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; }
+    main { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; padding:12px 20px 24px; }
+    .card { min-height:120px; background:var(--panel); border:1px solid var(--muted); border-radius:10px; padding:16px; box-sizing:border-box; }
+    .title { color:var(--fg); font-weight:700; margin-bottom:10px; }
+    .value { color:var(--accent); font-size:28px; font-weight:700; }
+    .muted { color:var(--muted); }
+    .row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--muted); }
+    button { background:var(--panel); color:var(--fg); border:1px solid var(--muted); border-radius:6px; padding:8px 12px; }
+  </style>
+</head>
+<body data-theme="dark">
+  <header>
+    <strong>JARVIS Widget Style Guide</strong>
+    <button id="theme">Toggle light/dark</button>
+  </header>
+  <main id="cards"></main>
+  <script type="application/json" id="samples">
+  [{"type":"stat","title":"Revenue this month","label":"Revenue","value":"$184,234","delta":"+12% vs last year","tone":"good"},{"type":"chart","title":"Revenue, last 5 months","series":[{"label":"Jan","value":"128"},{"label":"Feb","value":"142"},{"label":"Mar","value":"136"},{"label":"Apr","value":"151"},{"label":"May","value":"163"}]},{"type":"table","title":"Deals needing attention","rows":[{"title":"Northwind","detail":"Proposal overdue"},{"title":"Acme","detail":"No reply for 8 days"}]},{"type":"rows","title":"Inbox","rows":[{"title":"3 replies","detail":"Waiting for you","meta":"Today"}]},{"type":"timeline","title":"Today","rows":[{"label":"09:30","value":"Team standup"},{"label":"14:00","value":"Client review"}]},{"type":"meter","title":"Monthly goal","label":"Revenue","value":"72","hint":"$184k of $255k"},{"type":"person","title":"Customer","name":"Morgan Lee","role":"Northwind Operations","hint":"Last active today"},{"type":"chips","title":"Priorities","rows":[{"label":"Revenue"},{"label":"Retention"},{"label":"Support"}]},{"type":"text","title":"Summary","text":"Two high-value deals moved into proposal review."},{"type":"facts","title":"System status","rows":[{"label":"Uptime","value":"99.98%"},{"label":"Errors","value":"3"}]}]
+  </script>
+  <script>
+    const samples = JSON.parse(document.getElementById("samples").textContent);
+    const main = document.getElementById("cards");
+    function escapeText(value) { const d=document.createElement("div"); d.textContent=String(value ?? ""); return d.innerHTML; }
+    for (const w of samples) {
+      const card=document.createElement("section"); card.className="card";
+      let body="";
+      if (w.type==="stat") body=`<div class="muted">${escapeText(w.label)}</div><div class="value">${escapeText(w.value)}</div><div class="muted">${escapeText(w.delta||"")}</div>`;
+      else if (w.rows) body=(w.rows||[]).map(r=>`<div class="row"><span>${escapeText(r.title||r.label||r.name||"")}</span><span class="muted">${escapeText(r.detail||r.value||r.meta||"")}</span></div>`).join("");
+      else if (w.series) body=(w.series||[]).map(r=>`<div class="row"><span>${escapeText(r.label)}</span><span>${escapeText(r.value)}</span></div>`).join("");
+      else body=`<div>${escapeText(w.text||w.hint||w.value||"")}</div>`;
+      card.innerHTML=`<div class="title">${escapeText(w.title||w.type)}</div>${body}`; main.appendChild(card);
+    }
+    document.getElementById("theme").onclick=()=>document.body.dataset.theme=document.body.dataset.theme==="dark"?"light":"dark";
+  </script>
+</body>
+</html>

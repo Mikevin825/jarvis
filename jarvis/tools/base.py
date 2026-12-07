@@ -79,6 +79,7 @@ class ToolResult:
 @dataclass
 class ToolRegistry:
     _tools: dict[str, Tool] = field(default_factory=dict)
+    board_state: Any | None = None
     # The confirmation gate. Defaults to denying everything: an assistant that
     # cannot reach its gate must not assume permission.
     gate: "Gate | None" = None

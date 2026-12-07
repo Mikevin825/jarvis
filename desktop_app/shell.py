@@ -1,118 +1,126 @@
-#!/usr/bin/env python3
-"""
-JARVIS Desktop — Tier 4: Splash screen + server wake.
+"""Desktop launcher for the integrated JARVIS app.
 
-When the server is down, shows a splash screen and starts the server.
-When the server is up, loads the real UI directly.
+Starts the local server if needed, then opens the interface in a native
+WebKitGTK window with no browser tabs, address bar, or browser chrome.
 """
 
 import subprocess
 import sys
 import time
 import urllib.request
-import tempfile
-import os
+from pathlib import Path
+from urllib.parse import quote
 
-SPLASH_HTML = """
-<!DOCTYPE html>
-<html>
-<head>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { width: 100vw; height: 100vh; background: #0a0a12; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: monospace; color: #D4AF37; }
-  .orb { width: 60px; height: 60px; border-radius: 50%; background: #2DD4A8; animation: pulse 1.5s ease-in-out infinite; margin-bottom: 24px; }
-  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.2); opacity: 1; } }
-  .text { font-size: 14px; }
-</style>
-</head>
-<body>
-  <div class="orb"></div>
-  <div class="text">Waking JARVIS up...</div>
-  <script>
-    const TARGET = "http://localhost:8792/";
-    async function poll() {
-      try {
-        const res = await fetch(TARGET, { method: "HEAD", mode: "no-cors" });
-        window.location.replace(TARGET);
-      } catch (e) {
-        setTimeout(poll, 1000);
-      }
-    }
-    poll();
-  </script>
-</body>
-</html>
-"""
 
-def is_server_up(url):
-    """Check if the server is responding."""
+ROOT = Path(__file__).resolve().parent.parent
+URL = "http://localhost:8794/"
+HEALTH = URL + "api/health"
+
+
+def _read_token() -> str:
+    token_file = ROOT / "state" / "mobile-token.txt"
     try:
-        req = urllib.request.Request(url, method='HEAD')
-        urllib.request.urlopen(req, timeout=2)
-        return True
+        token = token_file.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        raise RuntimeError(
+            "JARVIS could not load its local session. Close and reopen the app."
+        ) from exc
+    if not token:
+        raise RuntimeError(
+            "JARVIS could not load its local session. Close and reopen the app."
+        )
+    return token
+
+
+def _desktop_url(token: str) -> str:
+    return f"{URL}desktop?desktop=1#token={quote(token, safe='')}"
+
+
+def is_server_up() -> bool:
+    try:
+        with urllib.request.urlopen(HEALTH, timeout=2) as response:
+            return response.status == 200
     except Exception:
         return False
 
-def main():
-    # The combined dashboard is at port 8790 (galaxy_server), but mindmap needs 8792
-    # We use the galaxy_server which serves the dashboard with both views
-    url = "http://localhost:8790/"
-    if len(sys.argv) > 1:
-        url = sys.argv[1]
 
-    chrome_cmd = [
-        "google-chrome",
-        "--window_size=1280,800",
-        "--no-first-run",
-        "--disable-session-crashed-bubble",
-        "--no-default-browser-check",
-    ]
+def _show_error(message: str) -> None:
+    try:
+        import tkinter as tk
+        from tkinter import messagebox
 
-    if is_server_up(url):
-        # Server is up — load directly
-        subprocess.Popen(chrome_cmd + [f"--app={url}"])
-        return
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror("JARVIS could not start", message, parent=root)
+        root.destroy()
+    except Exception:
+        print(message, file=sys.stderr)
 
-    # Server is down — show splash and start it
-    print(f"Server not responding at {url}")
-    print("Starting server...")
 
-    # Create splash file
-    splash_path = os.path.join(tempfile.gettempdir(), "jarvis_splash.html")
-    with open(splash_path, "w") as f:
-        f.write(SPLASH_HTML)
+def _open_native_window(url: str) -> None:
+    try:
+        import webview
+    except ImportError as exc:
+        raise RuntimeError(
+            "The native JARVIS window needs its desktop dependencies. "
+            "Install them with `.venv/bin/pip install -e '.[desktop]'`."
+        ) from exc
 
-    # Open splash in Chrome
-    subprocess.Popen(chrome_cmd + [f"--app=file://{splash_path}"])
-
-    # Start galaxy_server in the background (serves the combined dashboard)
-    subprocess.Popen(
-        [sys.executable, "galaxy_server.py"],
-        cwd="/home/kingmike/jarvis",
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+    webview.create_window(
+        "JARVIS",
+        url,
+        width=1440,
+        height=900,
+        min_size=(960, 640),
+        background_color="#080a12",
     )
+    webview.start(gui="gtk", debug=False)
 
-    # Poll for server to come up
-    for i in range(60):
-        time.sleep(1)
-        if is_server_up(url):
-            print(f"Server is up after {i+1}s")
-            # The splash page auto-redirects to the real URL
-            break
-    else:
-        print("Server failed to start within 60s")
-        
-    # Also start mindmap_server if not running (needed for API calls)
-    mindmap_url = "http://localhost:8792/api/mind-map"
-    if not is_server_up(mindmap_url):
-        print("Starting mindmap server...")
-        subprocess.Popen(
-            [sys.executable, "mindmap_server.py"],
-            cwd="/home/kingmike/jarvis",
+
+def main() -> int:
+    python = ROOT / ".venv" / "bin" / "python"
+    server_process = None
+    if not is_server_up():
+        if not python.exists():
+            _show_error(
+                f"No JARVIS virtual environment found at {python}.\n"
+                "Create it with: python3 -m venv .venv"
+            )
+            return 1
+        server_process = subprocess.Popen(
+            [str(python), "mobile_server.py"],
+            cwd=str(ROOT),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            start_new_session=True,
         )
+        for _ in range(30):
+            if is_server_up():
+                break
+            time.sleep(0.5)
+        else:
+            server_process.terminate()
+            _show_error(
+                "The JARVIS server did not start within 15 seconds.\n"
+                "Check the server configuration and try again."
+            )
+            return 1
+
+    try:
+        _open_native_window(_desktop_url(_read_token()))
+    except (RuntimeError, OSError) as exc:
+        _show_error(str(exc))
+        return 1
+    finally:
+        if server_process is not None and server_process.poll() is None:
+            server_process.terminate()
+            try:
+                server_process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server_process.kill()
+                server_process.wait()
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

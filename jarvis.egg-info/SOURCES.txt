@@ -18,6 +18,7 @@ jarvis/prompts.py
 jarvis/sentinel.py
 jarvis/session.py
 jarvis/untrusted.py
+jarvis/whatsapp_bridge.py
 jarvis.egg-info/PKG-INFO
 jarvis.egg-info/SOURCES.txt
 jarvis.egg-info/dependency_links.txt
@@ -51,6 +52,10 @@ jarvis/heartbeat/presence_check.py
 jarvis/heartbeat/resource_checks.py
 jarvis/heartbeat/schedule.py
 jarvis/heartbeat/scout_check.py
+jarvis/isolated_browser/__init__.py
+jarvis/isolated_browser/install.py
+jarvis/isolated_browser/network.py
+jarvis/isolated_browser/runtime.py
 jarvis/members/__init__.py
 jarvis/memory/__init__.py
 jarvis/memory/extractor.py
@@ -110,6 +115,11 @@ jarvis/voice/stt.py
 jarvis/voice/tts.py
 jarvis/voice/wake.py
 jarvis/voice/web.py
+jarvis/widget/__init__.py
+jarvis/widget/board.py
+jarvis/widget/layer1_blocks.py
+jarvis/widget/layer2_widgets.py
+jarvis/widget/samples.py
 tests/test_analytics.py
 tests/test_board.py
 tests/test_board_panel.py
@@ -117,6 +127,7 @@ tests/test_brain.py
 tests/test_chair.py
 tests/test_config.py
 tests/test_daily.py
+tests/test_desktop_widget_window.py
 tests/test_doctrine.py
 tests/test_external_tools.py
 tests/test_factcheck.py
@@ -127,6 +138,8 @@ tests/test_gate.py
 tests/test_graph_sheet.py
 tests/test_heartbeat.py
 tests/test_honesty.py
+tests/test_isolated_browser.py
+tests/test_isolated_browser_network.py
 tests/test_jarvis_character.py
 tests/test_keys.py
 tests/test_meeting.py
@@ -153,3 +166,4 @@ tests/test_tts.py
 tests/test_untrusted.py
 tests/test_wake_word.py
 tests/test_whatsapp.py
+tests/test_widget_board.py

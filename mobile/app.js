@@ -25,8 +25,22 @@ const confirmEffect = $("confirm-effect");
 const confirmDetail = $("confirm-detail");
 const confirmYes = $("confirm-yes");
 const confirmNo = $("confirm-no");
+const boardBtn = $("board-btn");
+const boardPanel = $("board");
+const boardGrid = $("board-grid");
+const boardEmpty = $("board-empty");
+const boardCount = $("board-count");
+const boardView = boardPanel;
+const galaxyPane = $("galaxy-pane");
+const galaxyView = $("galaxy-view");
+const desktopMode = new URLSearchParams(location.search).get("desktop") === "1";
+const desktopToken = new URLSearchParams(location.hash.slice(1)).get("token");
 
-let token = localStorage.getItem("jarvis-token") || "";
+if (desktopMode && desktopToken) {
+  history.replaceState(null, "", `${location.pathname}${location.search}`);
+}
+
+let token = desktopMode ? "" : localStorage.getItem("jarvis-token") || "";
 let busy = false;
 let currentBubble = null;
 let confirmTimer = null;
@@ -43,17 +57,24 @@ async function connect(candidate) {
     if (!res.ok) throw new Error("bad token");
     const state = await res.json();
     token = candidate;
-    localStorage.setItem("jarvis-token", token);
+    if (!desktopMode) localStorage.setItem("jarvis-token", token);
     appName.textContent = state.name || "JARVIS";
     pairScreen.hidden = true;
     appScreen.hidden = false;
+    const desktopWide = window.matchMedia("(min-width: 1100px)").matches;
+    if (window.matchMedia("(min-width: 900px)").matches) {
+      boardPanel.hidden = false;
+      boardBtn.hidden = true;
+    }
+    galaxyPane.hidden = !desktopWide;
     statusDot.className = "bar__dot live";
     await loadHistory();
+    await refreshBoard({ showIfCards: true });
     pollState();
     setInterval(pollState, 2000);
     return true;
   } catch {
-    pairError.textContent = "That token did not work. Check the terminal.";
+    if (!desktopMode) pairError.textContent = "That token did not work. Check the terminal.";
     return false;
   }
 }
@@ -127,7 +148,7 @@ async function send(text) {
 
     if (res.status === 401) {
       addError("Session expired — reconnect.");
-      localStorage.removeItem("jarvis-token");
+      if (!desktopMode) localStorage.removeItem("jarvis-token");
       location.reload();
       return;
     }
@@ -188,6 +209,7 @@ function handleEvent(obj) {
     // Speak the finished reply, once — not per streamed chunk.
     if (spokenReply && voiceReplies) speak(spokenReply);
     spokenReply = "";
+    refreshBoard({ showIfCards: true });
   }
 }
 
@@ -209,7 +231,198 @@ resetBtn.addEventListener("click", async () => {
     headers: { "X-Jarvis-Token": token },
   });
   log.innerHTML = "";
+  await refreshBoard();
 });
+
+// -- board ------------------------------------------------------------------
+
+function esc(value) {
+  const el = document.createElement("span");
+  el.textContent = String(value ?? "");
+  return el.innerHTML;
+}
+
+function renderBlock(block) {
+  let body = "";
+  if (block.type === "value") {
+    body = `
+      ${block.label ? `<div class="board-card__muted">${esc(block.label)}</div>` : ""}
+      ${block.value ? `<div class="board-card__value">${esc(block.value)}</div>` : ""}
+      ${block.delta ? `<div class="board-card__muted">${esc(block.delta)}</div>` : ""}
+      ${block.hint ? `<div class="board-card__muted">${esc(block.hint)}</div>` : ""}`;
+  } else if (block.type === "chart") {
+    const values = (block.series || []).map((point) => Number(point.value) || 0);
+    const max = Math.max(1, ...values);
+    body = `<div class="board-card__series">${(block.series || []).map((point, i) =>
+      `<div><div class="board-card__muted">${esc(point.label)}</div><div class="board-card__bar"><span style="width:${Math.max(3, (values[i] / max) * 100)}%"></span></div></div>`
+    ).join("")}</div>`;
+  } else if (block.type === "meter") {
+    const raw = Number.parseFloat(String(block.value).replace(/[^\d.-]/g, ""));
+    const percent = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0;
+    body = `
+      ${block.label ? `<div class="board-card__muted">${esc(block.label)}</div>` : ""}
+      <div class="board-card__meter"><span style="width:${percent}%"></span></div>
+      <div class="board-card__muted">${esc(block.value || "")} ${esc(block.hint || "")}</div>`;
+  } else if (block.type === "person") {
+    body = `
+      ${block.label ? `<div class="board-card__value">${esc(block.label)}</div>` : ""}
+      ${block.value ? `<div class="board-card__muted">${esc(block.value)}</div>` : ""}
+      ${block.hint ? `<div class="board-card__muted">${esc(block.hint)}</div>` : ""}`;
+  } else if (block.type === "quote") {
+    body = `<div class="board-card__quote">${esc(block.value || "")}</div>
+      ${block.hint ? `<div class="board-card__muted">${esc(block.hint)}</div>` : ""}`;
+  } else if (block.type === "text") {
+    body = `<div>${esc(block.hint || block.value || "No data")}</div>`;
+  } else if (block.rows && block.rows.length) {
+    body = block.rows.map((row) =>
+      `<div class="board-card__row"><span>${esc(row.title || row.label || row.name || "")}</span><span>${esc(row.detail || row.value || row.meta || "")}</span></div>`
+    ).join("");
+  } else {
+    body = `<div>${esc(block.hint || block.value || "No data")}</div>`;
+  }
+  if (block.blocks && block.blocks.length) {
+    body += block.blocks.map((child) => renderBlock(child)).join("");
+  }
+  return body;
+}
+
+async function refreshBoard({ showIfCards = false } = {}) {
+  if (!token) return;
+  try {
+    const res = await fetch("/api/board", {
+      headers: { "X-Jarvis-Token": token },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const cards = data.widgets || [];
+    boardCount.textContent = String(cards.length);
+    boardCount.hidden = cards.length === 0;
+    boardGrid.innerHTML = "";
+    boardEmpty.hidden = cards.length !== 0;
+    boardGrid.hidden = cards.length === 0;
+    for (const card of cards) {
+      const el = document.createElement("article");
+      el.className = "board-card";
+      const widget = card.widget || {};
+      const block = (card.blocks && card.blocks[0]) || {};
+      el.innerHTML = `
+        <div class="board-card__title">${esc(block.title || widget.title || widget.type || "Widget")}</div>
+        ${renderBlock(block)}`;
+      if (block.meta && block.meta.source) {
+        const source = document.createElement("div");
+        source.className = "board-card__muted";
+        source.textContent = block.meta.source +
+          (block.meta.source_time ? ` · ${block.meta.source_time}` : "");
+        el.appendChild(source);
+      }
+      const asks = widget.asks || block.asks || [];
+      if (asks.length) {
+        const askRow = document.createElement("div");
+        askRow.className = "board-card__asks";
+        for (const ask of asks) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "board-card__ask";
+          button.textContent = ask;
+          button.addEventListener("click", () => tapAsk(card.id, ask));
+          askRow.appendChild(button);
+        }
+        el.appendChild(askRow);
+      }
+      boardGrid.appendChild(el);
+    }
+    if (showIfCards && cards.length && window.matchMedia("(max-width: 899px)").matches) {
+      showBoardOnMobile(true);
+    }
+  } catch {
+    /* keep the last board if polling is temporarily unavailable */
+  }
+}
+
+function showBoardOnMobile(show) {
+  boardPanel.hidden = !show;
+  log.hidden = show;
+  boardBtn.setAttribute("aria-pressed", String(show));
+  boardBtn.title = show ? "Return to conversation" : "Show board";
+  boardBtn.firstChild.textContent = show ? "Chat " : "Board ";
+}
+
+window.addEventListener("resize", () => {
+  const wideDesktop = window.matchMedia("(min-width: 1100px)").matches;
+  if (appScreen.hidden) return;
+  galaxyPane.hidden = !wideDesktop;
+  if (window.matchMedia("(min-width: 900px)").matches) {
+    boardPanel.hidden = false;
+    boardBtn.hidden = true;
+  } else {
+    boardPanel.hidden = true;
+    boardBtn.hidden = false;
+  }
+});
+
+boardBtn.addEventListener("click", () => {
+  const showingBoard = boardView.hidden;
+  showBoardOnMobile(showingBoard);
+  if (showingBoard) refreshBoard();
+});
+
+async function tapAsk(widgetId, ask) {
+  if (busy) return;
+  if (window.matchMedia("(max-width: 899px)").matches) {
+    showBoardOnMobile(false);
+  }
+  busy = true;
+  statusDot.className = "bar__dot busy";
+  addMessage("you", ask);
+  const bubble = addMessage("jarvis", "");
+  bubble.classList.add("cursor");
+  try {
+    const res = await fetch("/api/tap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Jarvis-Token": token },
+      body: JSON.stringify({ widget_id: widgetId, ask }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      bubble.remove();
+      addError(data.error || "That question is not available.");
+      return;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        const obj = JSON.parse(line);
+        if (obj.type === "text") {
+          bubble.textContent += obj.text;
+          log.scrollTop = log.scrollHeight;
+        } else if (obj.type === "error") {
+          bubble.remove();
+          addError(obj.error);
+        } else if (obj.type === "done") {
+          if (!bubble.textContent) bubble.remove();
+          else bubble.classList.remove("cursor");
+          await refreshBoard();
+        }
+      }
+    }
+  } catch {
+    bubble.remove();
+    addError("Connection lost. Is the server still running?");
+  } finally {
+    bubble.classList.remove("cursor");
+    busy = false;
+    statusDot.className = "bar__dot live";
+  }
+}
 
 // -- confirmations ----------------------------------------------------------
 
@@ -245,6 +458,7 @@ async function pollState() {
     if (state.pending && state.pending.length && confirmSheet.hidden) {
       showConfirm(state.pending[0]);
     }
+    await refreshBoard();
   } catch {
     /* ignore */
   }
@@ -261,7 +475,7 @@ async function pollState() {
 let recorder = null;
 let chunks = [];
 let recording = false;
-let voiceReplies = localStorage.getItem("jarvis-voice") !== "off";
+let voiceReplies = desktopMode || localStorage.getItem("jarvis-voice") !== "off";
 
 const speakBtn = $("speak-btn"); // optional; the voice toggle covers the common case
 const voiceBtn = $("voice-btn");
@@ -275,7 +489,7 @@ updateVoiceBtn();
 
 voiceBtn.addEventListener("click", () => {
   voiceReplies = !voiceReplies;
-  localStorage.setItem("jarvis-voice", voiceReplies ? "on" : "off");
+  if (!desktopMode) localStorage.setItem("jarvis-voice", voiceReplies ? "on" : "off");
   updateVoiceBtn();
   if (!voiceReplies) stopSpeaking();
 });
@@ -410,16 +624,33 @@ if (speakBtn) {
 
 // -- boot -------------------------------------------------------------------
 
-if (token) {
+if (desktopMode) {
+  pairScreen.hidden = true;
+  appScreen.hidden = false;
+  Promise.resolve(desktopToken)
+    .then((sessionToken) => {
+      if (!sessionToken) throw new Error("desktop session missing");
+      return connect(sessionToken);
+    })
+    .then((connected) => {
+      if (!connected) throw new Error("desktop connection failed");
+    })
+    .catch(() => {
+      log.innerHTML = "";
+      addError("JARVIS could not create a local desktop session. Close and reopen the app.");
+    });
+} else if (token) {
   connect(token).then((ok) => {
     if (!ok) {
       pairScreen.hidden = false;
       appScreen.hidden = true;
     }
   });
+} else {
+  pairScreen.hidden = false;
 }
 
 // Register the service worker so the app is installable.
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !desktopMode) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }

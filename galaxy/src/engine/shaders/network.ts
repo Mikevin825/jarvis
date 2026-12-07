@@ -48,6 +48,7 @@ export const NETWORK_FRAGMENT = /* glsl */ `
 uniform vec3 uPrimary;
 uniform float uOpacity;
 uniform float uLightMode;
+uniform float uTime;
 
 varying float vPhase;
 varying float vDepth;

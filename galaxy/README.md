@@ -48,7 +48,7 @@ tracks it on screen and fades as it swings behind the orb.
 |---|---|---|
 | Scout | Hunts competitor and product news | `#panel-scout` |
 | Board | Convenes the advisors | `#panel-board` |
-| Mind | Maps memories and tools | `#panel-mindmap` |
+| Memory | Remembers facts and notes | `#panel-mindmap` |
 
 Each agent reacts to real JARVIS activity:
 

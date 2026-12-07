@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { generateNetwork } from "../src/engine/network/generate";
+import { NETWORK_FRAGMENT } from "../src/engine/shaders/network";
 
 describe("generateNetwork", () => {
+  it("declares the node shader time uniform used by the fragment shader", () => {
+    expect(NETWORK_FRAGMENT).toContain("uniform float uTime;");
+  });
   it("produces the requested number of clusters", () => {
     const net = generateNetwork({ clusterCount: 5 });
     expect(net.clusterCount).toBe(5);

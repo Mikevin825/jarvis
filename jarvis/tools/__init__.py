@@ -20,6 +20,7 @@ __all__ = ["Tool", "ToolError", "ToolRegistry", "ToolResult", "build_registry"]
 # run arbitrary commands, access any file, and interact with the GUI. All are
 # consequential and require explicit user confirmation.
 _MODULES = (clock, weather, notes, apps, messages, files, system, browser, reminders, presence_tools, web, whatsapp, external, member_consultation)
+BOARD_STATE = None
 
 
 def build_registry(
@@ -39,7 +40,16 @@ def build_registry(
 
     `provider` is passed to tools that need a model to reason (e.g. the board).
     """
+    global BOARD_STATE
+    if BOARD_STATE is None:
+        from ..widget.board import BoardState
+        BOARD_STATE = BoardState()
+
     registry = ToolRegistry()
+    from ..widget.board import build_board_tools
+    registry.board_state = BOARD_STATE
+    for tool in build_board_tools(BOARD_STATE):
+        registry.register(tool)
     for module in _MODULES:
         for tool in module.build():
             registry.register(tool)

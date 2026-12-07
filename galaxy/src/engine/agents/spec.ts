@@ -68,8 +68,8 @@ export const DEFAULT_AGENTS: AgentSpec[] = [
   },
   {
     id: "mindmap",
-    name: "Mind",
-    specialty: "Maps memories and tools",
+    name: "Memory",
+    specialty: "Remembers facts and notes",
     color: "#f5a524",
     orbit: { radius: 1.94, speed: 0.13, phase: 4.2, tiltX: 0.12, tiltZ: -0.22 },
     panelId: "panel-mindmap",

@@ -23,6 +23,7 @@ import socket
 import sys
 import threading
 import time
+from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -39,6 +40,7 @@ from jarvis.voice.tts import SpeechError  # noqa: E402
 from jarvis.voice.web import synthesize_bytes, transcribe_bytes  # noqa: E402
 
 WEB_ROOT = _JARVIS_ROOT / "mobile"
+STATE_ROOT = _JARVIS_ROOT / "state"
 TOKEN_FILE = _JARVIS_ROOT / "state" / "mobile-token.txt"
 PORT = 8794
 
@@ -110,6 +112,9 @@ class JarvisCore:
         self.cfg, self.brain, self.store, self.session_store, self.provider = (
             _build_brain(gate=PhoneGate())
         )
+        self.board = getattr(self.brain.registry, "board_state", None)
+        if self.board is not None:
+            self.board.on_tap = lambda _ask: "tapped"
 
     def ask(self, text: str) -> Iterator[tuple[str, Any]]:
         """Run one turn, yielding (kind, payload) tuples."""
@@ -131,6 +136,22 @@ class JarvisCore:
                     self.session_store.save(self.brain.history)
                 except Exception:
                     pass
+
+    def ask_tapped(self, text: str) -> Iterator[tuple[str, Any]]:
+        """Run a board tap as a marked, non-approval question."""
+        with self.lock:
+            try:
+                for event in self.brain.ask_tapped(text):
+                    if isinstance(event, ToolRun):
+                        yield ("tool", {
+                            "name": event.name,
+                            "ok": event.ok,
+                            "gated": getattr(event, "gated", False),
+                        })
+                    elif isinstance(event, Chunk):
+                        yield ("text", event.text)
+            except ProviderError as exc:
+                yield ("error", str(exc))
 
 
 CORE = JarvisCore()
@@ -201,6 +222,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        if path.startswith("/state/"):
+            peer = self.client_address[0] if self.client_address else ""
+            if peer not in {"127.0.0.1", "::1", "::ffff:127.0.0.1"}:
+                self.send_error(403)
+                return
+            name = unquote(path[len("/state/"):])
+            target = (STATE_ROOT / name).resolve()
+            if not str(target).startswith(str(STATE_ROOT.resolve())):
+                self.send_error(403)
+                return
+            if not target.is_file():
+                self.send_error(404)
+                return
+            data = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/health":
             self._json({
                 "ok": True,
@@ -237,6 +279,13 @@ class Handler(BaseHTTPRequestHandler):
                 if m.content and not m.outputs and not m.calls
             ]
             self._json({"messages": msgs[-40:]})
+            return
+        if path == "/api/board":
+            if not self._authed():
+                self._json({"error": "unauthorised"}, 401)
+                return
+            payload = CORE.board.to_payload() if CORE.board is not None else {"widgets": [], "count": 0}
+            self._json(payload)
             return
         self._static(path)
 
@@ -313,11 +362,50 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "unauthorised"}, 401)
                 return
             CORE.brain.reset()
+            if CORE.board is not None:
+                CORE.board.widgets = []
             try:
                 CORE.session_store.save([])
             except Exception:
                 pass
             self._json({"ok": True})
+            return
+
+        if path == "/api/tap":
+            if not self._authed():
+                self._json({"error": "unauthorised"}, 401)
+                return
+            body = self._body()
+            widget_id = str(body.get("widget_id", "")).strip()
+            ask = str(body.get("ask", "")).strip()
+            if CORE.board is None:
+                self._json({"error": "board unavailable"}, 503)
+                return
+            allowed = CORE.board.tap(widget_id, ask)
+            if allowed.startswith("That "):
+                self._json({"error": allowed}, 400)
+                return
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+
+            def emit(obj: dict) -> None:
+                try:
+                    self.wfile.write((json.dumps(obj) + "\n").encode("utf-8"))
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            for kind, payload in CORE.ask_tapped(ask):
+                if kind == "text":
+                    emit({"type": "text", "text": payload})
+                elif kind == "tool":
+                    emit({"type": "tool", "name": payload.get("name"), "ok": payload.get("ok"), "gated": payload.get("gated")})
+                elif kind == "error":
+                    emit({"type": "error", "error": payload})
+            emit({"type": "done"})
             return
 
         if path != "/api/ask":
