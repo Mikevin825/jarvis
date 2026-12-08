@@ -113,9 +113,9 @@ const AmbientBackdrop: React.FC = () => {
       <AbsoluteFill
         style={{
           opacity: 0.14,
-          backgroundImage:
-            "radial-gradient(rgba(230, 237, 243, 0.26) 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(rgba(230, 237, 243, 0.26) 1px, transparent 1px)",
           backgroundSize: "60px 60px",
+          translate: "1px 0px"
         }}
       />
       <div
@@ -824,7 +824,7 @@ const OrganizeScene: React.FC = () => (
     number="02"
     act="EVERYDAY ORGANIZATION"
     title="Stop juggling five apps\njust to stay on track."
-    context="Ask about your reminders, notes, messages or the details you’ve shared. Jarvis keeps the thread, so you don’t have to dig."
+    context="Check time and weather, see your reminders, catch up on messages or save a note. Jarvis can find a file and remember useful details for next time."
     durationInFrames={EVERYDAY_PROMO_TIMING.organize.durationInFrames}
     footer="VOICE · TEXT · YOUR SAVED DETAILS"
   >
@@ -901,14 +901,14 @@ const OrganizeScene: React.FC = () => (
       <EverydayCard
         icon="✉"
         title="Messages"
-        detail="Read or draft in Jarvis’s local inbox. Drafts are not sent."
+        detail="Read connected WhatsApp or local inbox messages; replies stay drafts."
         color={C.blue}
         from={REVEALS.organizeCards[2]}
       />
       <EverydayCard
         icon="◎"
-        title="Remembered details"
-        detail="Pick up with the facts you’ve asked Jarvis to remember."
+        title="Files & saved details"
+        detail="Find a file, open an app or recall a fact you’ve saved."
         color={C.green}
         from={REVEALS.organizeCards[3]}
       />
@@ -978,7 +978,7 @@ const ProjectsScene: React.FC = () => {
   return (
     <StoryFrame
       number="03"
-      act="PERSONAL PROJECTS & ONLINE PRESENCE"
+      act="PERSONAL PROJECTS & THINGS YOU CARE ABOUT"
       title="Keep tabs on your projects\nwithout babysitting them."
       context="A personal site, small business or channel you care about—check in when you want, and let quiet checks notice meaningful changes."
       durationInFrames={EVERYDAY_PROMO_TIMING.projects.durationInFrames}
@@ -1128,7 +1128,7 @@ const ProjectsScene: React.FC = () => {
                     letterSpacing: 0.65,
                   }}
                 >
-                  PUBLIC COUNTS · SAVED OVER TIME
+                  PUBLIC VIEWS · CHECKED OVER TIME
                 </div>
               </div>
               <div
@@ -1207,8 +1207,8 @@ const ProjectsScene: React.FC = () => {
                 letterSpacing: 0.5,
               }}
             >
-              <span>EARLIER SNAPSHOTS</span>
-              <span>NEWER</span>
+              <span>EARLIER CHECKS</span>
+              <span>MOST RECENT</span>
             </div>
           </Panel>
         </FocusRow>
@@ -1334,7 +1334,7 @@ const AlertScene: React.FC = () => {
             />
             <AlertSource
               label="WORKDAY"
-              detail="Reminders and configured checks"
+              detail="Reminders and your website checks"
               color={C.green}
               from={REVEALS.alertRows[2]}
             />
