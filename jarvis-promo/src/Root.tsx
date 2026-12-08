@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { WhatsAppPromo } from "./Composition";
 import { JarvisDesktopPromo } from "./JarvisDesktopPromo";
+import { JarvisEverydayPromo } from "./JarvisEverydayPromo";
 import { JarvisFiveMinPromo } from "./JarvisFiveMinPromo";
 import { TOTAL_DURATION_IN_FRAMES } from "./sceneTimeline";
 
@@ -10,6 +11,14 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="JarvisDesktopPromo"
         component={JarvisDesktopPromo}
+        durationInFrames={4500}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="JarvisEverydayPromo"
+        component={JarvisEverydayPromo}
         durationInFrames={4500}
         fps={30}
         width={1920}

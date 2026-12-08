@@ -430,7 +430,7 @@ export const DesktopActTwo: React.FC = () => {
                   boxShadow: "0 0 12px rgba(255, 194, 71, 0.5)",
                   opacity: interpolate(
                     frame,
-                    [DESKTOP_BEATS.website.chart, 550, 830, 900],
+                    [DESKTOP_BEATS.website.chart, 650, 830, 900],
                     [0, 1, 1, 0.4],
                     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
                   ),
