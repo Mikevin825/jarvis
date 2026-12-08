@@ -17,15 +17,19 @@ Then open the printed URL on your phone and "Add to Home Screen".
 
 from typing import Any, Iterator
 
+import base64
 import json
 import secrets
 import socket
 import sys
 import threading
 import time
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import qrcode
+from qrcode.image.svg import SvgPathImage
 
 _JARVIS_ROOT = Path(__file__).resolve().parent
 if str(_JARVIS_ROOT) not in sys.path:
@@ -43,6 +47,33 @@ WEB_ROOT = _JARVIS_ROOT / "mobile"
 STATE_ROOT = _JARVIS_ROOT / "state"
 TOKEN_FILE = _JARVIS_ROOT / "state" / "mobile-token.txt"
 PORT = 8794
+PAIRING_CODE_TTL = 300
+PAIRING_CODES: dict[str, float] = {}
+PAIRING_CODES_LOCK = threading.Lock()
+
+
+def _issue_pairing_code() -> str:
+    now = time.monotonic()
+    code = secrets.token_urlsafe(32)
+    with PAIRING_CODES_LOCK:
+        PAIRING_CODES.clear()
+        PAIRING_CODES[code] = now + PAIRING_CODE_TTL
+    return code
+
+
+def _consume_pairing_code(code: str) -> bool:
+    with PAIRING_CODES_LOCK:
+        expires_at = PAIRING_CODES.pop(code, None)
+    return expires_at is not None and expires_at > time.monotonic()
+
+
+def _pairing_qr_data_url(pair_url: str) -> str:
+    qr = qrcode.QRCode(box_size=6, border=2)
+    qr.add_data(pair_url)
+    qr.make(fit=True)
+    svg = qr.make_image(image_factory=SvgPathImage).to_string()
+    encoded = base64.b64encode(svg).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"
 
 
 def _load_or_create_token() -> str:
@@ -172,6 +203,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -222,6 +254,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        if path == "/pair":
+            self._static("/pair.html")
+            return
         if path.startswith("/state/"):
             peer = self.client_address[0] if self.client_address else ""
             if peer not in {"127.0.0.1", "::1", "::ffff:127.0.0.1"}:
@@ -291,6 +326,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
+
+        if path == "/api/pairing/start":
+            if not self._authed():
+                self._json({"error": "unauthorised"}, 401)
+                return
+            code = _issue_pairing_code()
+            pair_url = f"http://{_lan_ip()}:{PORT}/pair?code={quote(code, safe='')}"
+            self._json({
+                "pair_url": pair_url,
+                "qr_data_url": _pairing_qr_data_url(pair_url),
+                "expires_in": PAIRING_CODE_TTL,
+            })
+            return
+
+        if path == "/api/pairing/exchange":
+            code = str(self._body().get("code", ""))
+            if not _consume_pairing_code(code):
+                self._json({"error": "pairing code is invalid or expired"}, 401)
+                return
+            self._json({"token": TOKEN})
+            return
 
         if path == "/api/speak":
             if not self._authed():
@@ -466,9 +522,10 @@ def main() -> int:
     print("=" * 52)
     print(f"  on this machine : http://localhost:{PORT}/")
     print(f"  on your phone   : http://{ip}:{PORT}/")
-    print(f"  pairing token   : {TOKEN}")
+    print(f"  browser pairing token: {TOKEN}")
     print()
-    print("Open the phone URL, paste the token once, then Add to Home Screen.")
+    print("For the APK, scan the Pair phone QR code in the desktop app.")
+    print("For a phone browser, open its URL and paste the token once.")
     print("Ctrl-C to stop.\n")
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)

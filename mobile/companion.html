@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: transparent;
+      color: #e8e8ee;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+    }
+
+    body.working { opacity: 1; }
+
+    .companion {
+      width: 210px;
+      display: grid;
+      justify-items: center;
+      gap: 5px;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.38));
+      animation: hover 2.8s ease-in-out infinite;
+    }
+
+    .figure {
+      width: 174px;
+      height: 174px;
+      overflow: visible;
+    }
+
+    .halo {
+      transform-origin: 100px 100px;
+      animation: rotate 12s linear infinite;
+    }
+
+    .core {
+      transform-origin: 100px 100px;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    .eye {
+      transform-origin: center;
+      animation: blink 4.5s ease-in-out infinite;
+    }
+
+    .caption {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border: 1px solid rgba(255, 194, 71, 0.25);
+      border-radius: 999px;
+      background: rgba(10, 10, 18, 0.88);
+      box-shadow: 0 0 22px rgba(255, 194, 71, 0.12);
+      white-space: nowrap;
+    }
+
+    .signal {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffc247;
+      box-shadow: 0 0 10px #ffc247;
+      animation: signal 1s ease-in-out infinite;
+    }
+
+    .caption span:last-child {
+      color: #f3d9a1;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    @keyframes hover {
+      0%, 100% { transform: translateY(3px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.94); opacity: 0.78; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+    @keyframes signal {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    @keyframes blink {
+      0%, 44%, 48%, 100% { transform: scaleY(1); }
+      46% { transform: scaleY(0.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 8s !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="companion" aria-label="JARVIS is working">
+    <svg class="figure" viewBox="0 0 200 200" role="img" aria-label="Animated JARVIS companion">
+      <defs>
+        <radialGradient id="core" cx="50%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#fff0bd" />
+          <stop offset="0.35" stop-color="#ffc247" />
+          <stop offset="1" stop-color="#a85a20" />
+        </radialGradient>
+        <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#30394c" />
+          <stop offset="1" stop-color="#101522" />
+        </linearGradient>
+      </defs>
+      <g class="halo" fill="none" stroke="#ffc247">
+        <ellipse cx="100" cy="100" rx="76" ry="37" stroke-opacity=".48" stroke-width="1.5" />
+        <ellipse cx="100" cy="100" rx="76" ry="37" stroke-opacity=".28" stroke-width="1"
+                 transform="rotate(60 100 100)" />
+        <ellipse cx="100" cy="100" rx="76" ry="37" stroke-opacity=".2" stroke-width="1"
+                 transform="rotate(120 100 100)" />
+        <circle cx="174" cy="100" r="3" fill="#ffe5a0" stroke="none" />
+      </g>
+      <g class="core">
+        <path d="M75 132 66 153q-2 6 5 7h15l8-21m20-7 9 21q2 6-5 7h-15l-8-21"
+              fill="url(#shell)" stroke="#68758a" stroke-width="2" />
+        <path d="m75 102-18 17q-4 4 0 8t8 0l16-12m44-13 18 17q4 4 0 8t-8 0l-16-12"
+              fill="url(#shell)" stroke="#68758a" stroke-width="2" stroke-linecap="round" />
+        <rect x="69" y="52" width="62" height="57" rx="19"
+              fill="url(#shell)" stroke="#8794a8" stroke-width="2" />
+        <path d="M100 52V40" stroke="#8794a8" stroke-width="3" stroke-linecap="round" />
+        <circle cx="100" cy="36" r="5" fill="#ffc247" />
+        <path class="eye" d="M83 78q6-8 12 0-6 8-12 0m10 0h.1m12 0q6-8 12 0-6 8-12 0m10 0h.1"
+              fill="#68e4e0" stroke="#68e4e0" stroke-width="4" stroke-linecap="round" />
+        <path d="M89 94q11 8 22 0" fill="none" stroke="#ffc247" stroke-width="2"
+              stroke-linecap="round" />
+        <path d="M78 119q22-12 44 0v28q-22 12-44 0z"
+              fill="url(#shell)" stroke="#68758a" stroke-width="2" />
+        <circle cx="100" cy="132" r="10" fill="url(#core)" />
+        <circle cx="100" cy="132" r="15" fill="none" stroke="#ffc247" stroke-opacity=".5" />
+        <path d="M87 169h8m20 0h8" stroke="#ffc247" stroke-width="3" stroke-linecap="round" />
+      </g>
+    </svg>
+    <div class="caption">
+      <span class="signal" aria-hidden="true"></span>
+      <span>JARVIS IS WORKING</span>
+    </div>
+  </main>
+</body>
+</html>

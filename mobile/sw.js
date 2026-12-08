@@ -1,8 +1,8 @@
 /* Minimal service worker: makes the app installable and caches the shell.
  * API calls are never cached — a stale reply would be worse than none. */
 
-const SHELL = "jarvis-shell-v4";
-const ASSETS = ["/", "/app.css?v=desktop-shell-2", "/app.js?v=desktop-shell-2", "/manifest.webmanifest",
+const SHELL = "jarvis-shell-v5";
+const ASSETS = ["/", "/app.css?v=desktop-shell-3", "/app.js?v=desktop-shell-3", "/manifest.webmanifest",
                 "/icon-192.png", "/icon-512.png",
                 "/galaxy/", "/galaxy/index.html",
                 "/galaxy/assets/index-CGCsEqOq.js",

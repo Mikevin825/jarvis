@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0a0a12" />
+  <title>Pair JARVIS</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0a0a12; color: #e8e8ee; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; text-align: center; }
+    main { max-width: 420px; padding: 32px; }
+    h1 { color: #ffc247; }
+    a { display: inline-block; margin: 18px 0; padding: 14px 22px; border-radius: 12px; background: #ffc247; color: #1a1206; font-weight: 700; text-decoration: none; }
+    p { color: #aaaab8; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Pair with JARVIS</h1>
+    <p id="message">Open this one-time link in the JARVIS app to finish pairing.</p>
+    <a id="open-app" href="#" hidden>Open JARVIS</a>
+    <p>If the app does not open, install JARVIS first and scan the QR code again.</p>
+  </main>
+  <script>
+    const code = new URLSearchParams(location.search).get("code");
+    const openApp = document.getElementById("open-app");
+    if (code) {
+      openApp.href =
+        `jarvis://pair?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`;
+      openApp.hidden = false;
+    } else {
+      document.getElementById("message").textContent =
+        "This pairing link is missing its one-time code. Generate a new QR code.";
+    }
+  </script>
+</body>
+</html>

@@ -44,11 +44,16 @@ the Files app, and allow "Install unknown apps" for whichever app opens it.
 
 ## Use it
 
-1. On the computer: `./jarvis-mobile` — note the URL and token it prints.
-2. Open the JARVIS app. If it cannot reach the server, **tap the screen** and
-   enter the server address (e.g. `192.168.1.33:8794`).
-3. Paste the pairing token when the app asks.
-4. That's it — the token is remembered by the WebView.
+1. On the computer: open JARVIS with `./jarvis-desktop`.
+2. Select **Pair phone** in the desktop app to show a one-time QR code.
+3. Open JARVIS on the phone, tap **Open camera to scan**, and scan the QR code.
+4. Tap **Open JARVIS** on the page opened by the camera; pairing completes automatically.
+
+The QR code expires after five minutes and can only be used once. Both devices
+must be on the same Wi-Fi network. If the computer's IP changes later, scan a
+new code to update the server address in the APK. Keep JARVIS running on the
+computer while using the APK. In particular, keep the desktop JARVIS window
+open; closing it also stops the server the APK connects to.
 
 The server address is also in the app's menu (⋮ → "Server address"), so you can
 re-point the app whenever your computer's IP changes.

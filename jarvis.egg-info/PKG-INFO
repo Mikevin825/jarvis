@@ -17,6 +17,7 @@ Description-Content-Type: text/markdown
 Requires-Dist: httpx>=0.24
 Requires-Dist: pyyaml>=6.0
 Requires-Dist: psutil>=5.9
+Requires-Dist: qrcode>=8.0
 Requires-Dist: pywebview>=6.2.1
 Requires-Dist: PyGObject>=3.50; sys_platform == "linux"
 Provides-Extra: dev
@@ -77,6 +78,8 @@ and visual Board, inside its own native WebKitGTK window (not a browser window).
 It starts the local JARVIS server automatically and closes the server it started
 when the app exits. A desktop menu entry is also installed at
 `~/.local/share/applications/jarvis.desktop`.
+The desktop app connects locally without asking for the phone pairing token;
+the token is still required when connecting from a phone over wifi.
 
 On Linux, the desktop window requires GTK 3 and WebKitGTK 4.1. On Debian/Ubuntu,
 install them with `sudo apt install gir1.2-webkit2-4.1 gir1.2-gtk-3.0`, then
@@ -118,6 +121,8 @@ adb install -r JARVIS.apk
 It is built with the Android SDK tools directly — no Gradle, no Android Studio,
 no network at build time — and comes out around 36 KB. See `android/README.md`
 for how to install it without a cable and how to re-point it at a new IP.
+For token-free APK pairing, open the desktop app, choose **Pair phone**, then
+scan its one-time QR code with the phone camera.
 
 The APK is a thin native shell around the same web app: all conversation logic,
 tools and keys stay on the server. Only rebuild it when the shell changes; JARVIS

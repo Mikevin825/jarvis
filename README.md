@@ -13,9 +13,14 @@ cd ~/jarvis
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env      # then edit .env and add your key
+./install-commands.sh
 ```
 
 The key lives in `.env`, which is git-ignored. It is never written into source.
+The installer adds `jarvis`, `jarvis-desktop`, `jarvis-mobile`, and the other
+JARVIS launchers to `~/.local/bin`, so you can run them from any directory
+without activating `.venv`. Use `jarvis-install` to refresh them; if you move
+the repository, run its `install-commands.sh` from the new location.
 
 ### Optional isolated browser (Layers 1–2)
 
@@ -26,7 +31,7 @@ before installing its separate Chromium binary.
 ## Run it
 
 ```bash
-.venv/bin/python -m jarvis
+jarvis
 ```
 
 Then type. `/reset` forgets the session, `/quit` exits.
@@ -34,7 +39,7 @@ Then type. `/reset` forgets the session, `/quit` exits.
 Non-interactive, for scripted checks:
 
 ```bash
-.venv/bin/python -m jarvis -m "my name is Mike" -m "what is my name?" --show-transcript
+jarvis -m "my name is Mike" -m "what is my name?" --show-transcript
 ```
 
 ## On desktop
@@ -42,11 +47,13 @@ Non-interactive, for scripted checks:
 Launch JARVIS without using a terminal:
 
 ```bash
-./jarvis-desktop
+jarvis-desktop
 ```
 
 The desktop app opens three live sections: the Galaxy scene, text conversation,
 and visual Board, inside its own native WebKitGTK window (not a browser window).
+An animated JARVIS companion floats above the desktop while he works and hides
+when the task finishes.
 It starts the local JARVIS server automatically and closes the server it started
 when the app exits. A desktop menu entry is also installed at
 `~/.local/share/applications/jarvis.desktop`.
@@ -63,7 +70,7 @@ JARVIS ships as an installable web app (PWA) — no Play Store, no APK, no build
 step. It reuses the same brain, tools, memory and session as the terminal.
 
 ```bash
-./jarvis-mobile
+jarvis-mobile
 ```
 
 It prints two things: a phone URL on your wifi (`http://<lan-ip>:8794/`) and a
@@ -93,6 +100,8 @@ adb install -r JARVIS.apk
 It is built with the Android SDK tools directly — no Gradle, no Android Studio,
 no network at build time — and comes out around 36 KB. See `android/README.md`
 for how to install it without a cable and how to re-point it at a new IP.
+For token-free APK pairing, open the desktop app, choose **Pair phone**, then
+scan its one-time QR code with the phone camera.
 
 The APK is a thin native shell around the same web app: all conversation logic,
 tools and keys stay on the server. Only rebuild it when the shell changes; JARVIS

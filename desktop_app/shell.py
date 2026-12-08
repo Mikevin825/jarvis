@@ -9,12 +9,43 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parent.parent
 URL = "http://localhost:8794/"
 HEALTH = URL + "api/health"
+
+
+class DesktopCompanion:
+    def __init__(self) -> None:
+        self._window: Any = None
+        self._ready = False
+        self._working = False
+
+    def _attach(self, window: Any) -> None:
+        self._window = window
+        self._window.events.loaded += self._on_loaded
+
+    def set_working(self, working: bool) -> None:
+        self._working = working
+        if self._ready:
+            self._apply_visibility()
+
+    def _on_loaded(self, *_args: Any) -> None:
+        self._ready = True
+        self._apply_visibility()
+
+    def _apply_visibility(self) -> None:
+        visible = "true" if self._working else "false"
+        self._window.evaluate_js(
+            f"document.body.classList.toggle('working', {visible})"
+        )
+        if self._working:
+            self._window.show()
+        else:
+            self._window.hide()
 
 
 def _read_token() -> str:
@@ -66,6 +97,7 @@ def _open_native_window(url: str) -> None:
             "Install them with `.venv/bin/pip install -e '.[desktop]'`."
         ) from exc
 
+    companion = DesktopCompanion()
     webview.create_window(
         "JARVIS",
         url,
@@ -73,7 +105,24 @@ def _open_native_window(url: str) -> None:
         height=900,
         min_size=(960, 640),
         background_color="#080a12",
+        js_api=companion,
     )
+    companion_window = webview.create_window(
+        "JARVIS companion",
+        URL + "companion.html",
+        width=210,
+        height=235,
+        x=24,
+        y=64,
+        resizable=False,
+        frameless=True,
+        easy_drag=True,
+        focus=False,
+        on_top=True,
+        background_color="#000000",
+        transparent=True,
+    )
+    companion._attach(companion_window)
     webview.start(gui="gtk", debug=False)
 
 

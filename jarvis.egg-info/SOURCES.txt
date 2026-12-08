@@ -127,6 +127,7 @@ tests/test_brain.py
 tests/test_chair.py
 tests/test_config.py
 tests/test_daily.py
+tests/test_desktop_shell.py
 tests/test_desktop_widget_window.py
 tests/test_doctrine.py
 tests/test_external_tools.py
@@ -145,6 +146,7 @@ tests/test_keys.py
 tests/test_meeting.py
 tests/test_memory.py
 tests/test_mindmap.py
+tests/test_mobile_pairing.py
 tests/test_overrides.py
 tests/test_personality.py
 tests/test_presence.py

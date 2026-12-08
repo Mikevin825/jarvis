@@ -10,9 +10,18 @@ const $ = (id) => document.getElementById(id);
 
 const pairScreen = $("pair");
 const appScreen = $("app");
+const pairHint = $("pair-hint");
+const pairScanBtn = $("pair-scan-btn");
 const tokenInput = $("token-input");
 const pairBtn = $("pair-btn");
 const pairError = $("pair-error");
+const pairProgress = $("pair-progress");
+const pairPhoneBtn = $("pair-phone-btn");
+const pairQrOverlay = $("pair-qr-overlay");
+const pairQrImage = $("pair-qr-image");
+const pairQrStatus = $("pair-qr-status");
+const pairQrClose = $("pair-qr-close");
+const pairQrRefresh = $("pair-qr-refresh");
 const log = $("log");
 const input = $("input");
 const sendBtn = $("send-btn");
@@ -34,10 +43,19 @@ const boardView = boardPanel;
 const galaxyPane = $("galaxy-pane");
 const galaxyView = $("galaxy-view");
 const desktopMode = new URLSearchParams(location.search).get("desktop") === "1";
+const androidMode = new URLSearchParams(location.search).get("android") === "1";
 const desktopToken = new URLSearchParams(location.hash.slice(1)).get("token");
+const pairingCode = new URLSearchParams(location.hash.slice(1)).get("pair-code");
 
-if (desktopMode && desktopToken) {
+if ((desktopMode && desktopToken) || pairingCode) {
   history.replaceState(null, "", `${location.pathname}${location.search}`);
+}
+
+if (androidMode) {
+  pairHint.textContent = "Open the camera, scan the desktop QR code, then tap Open JARVIS.";
+  pairScanBtn.hidden = false;
+  tokenInput.hidden = true;
+  pairBtn.hidden = true;
 }
 
 let token = desktopMode ? "" : localStorage.getItem("jarvis-token") || "";
@@ -45,16 +63,48 @@ let busy = false;
 let currentBubble = null;
 let confirmTimer = null;
 let spokenReply = "";
+let companionBusy = false;
+
+function setCompanionWorking(working) {
+  companionBusy = working;
+  if (!desktopMode || !window.pywebview?.api) return;
+  window.pywebview.api.set_working(working).catch((error) => {
+    console.error("Could not update the JARVIS companion window:", error);
+  });
+}
+
+window.addEventListener("pywebviewready", () => {
+  setCompanionWorking(companionBusy);
+});
 
 // -- pairing ----------------------------------------------------------------
+
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("JARVIS did not respond. Keep the desktop app open and try again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 async function connect(candidate) {
   pairError.textContent = "";
   try {
-    const res = await fetch("/api/state", {
+    const res = await fetchWithTimeout("/api/state", {
       headers: { "X-Jarvis-Token": candidate },
     });
-    if (!res.ok) throw new Error("bad token");
+    if (!res.ok) {
+      throw new Error(androidMode
+        ? "JARVIS rejected this pairing. Scan a new QR code."
+        : "That token did not work. Check the terminal.");
+    }
     const state = await res.json();
     token = candidate;
     if (!desktopMode) localStorage.setItem("jarvis-token", token);
@@ -73,15 +123,51 @@ async function connect(candidate) {
     pollState();
     setInterval(pollState, 2000);
     return true;
-  } catch {
-    if (!desktopMode) pairError.textContent = "That token did not work. Check the terminal.";
+  } catch (error) {
+    if (!desktopMode) {
+      pairError.textContent = androidMode
+        ? error.message
+        : "That token did not work. Check the terminal.";
+    }
     return false;
   }
 }
 
 pairBtn.addEventListener("click", () => connect(tokenInput.value.trim()));
+pairScanBtn.addEventListener("click", () => {
+  location.href = "jarvis-camera://scan";
+});
 tokenInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") connect(tokenInput.value.trim());
+});
+
+async function showPairingQr() {
+  pairQrOverlay.hidden = false;
+  pairQrImage.hidden = true;
+  pairQrStatus.textContent = "Creating a one-time pairing code…";
+  try {
+    const res = await fetch("/api/pairing/start", {
+      method: "POST",
+      headers: { "X-Jarvis-Token": token },
+    });
+    const data = await res.json();
+    if (res.status === 404) {
+      throw new Error("Restart the JARVIS server to enable QR pairing.");
+    }
+    if (!res.ok) throw new Error(data.error || "Could not create a pairing code.");
+    pairQrImage.src = data.qr_data_url;
+    pairQrImage.hidden = false;
+    pairQrStatus.textContent = "This code expires in five minutes and works once.";
+  } catch (error) {
+    pairQrStatus.textContent = error.message || "Could not create a pairing code.";
+  }
+}
+
+pairPhoneBtn.hidden = !desktopMode;
+pairPhoneBtn.addEventListener("click", showPairingQr);
+pairQrRefresh.addEventListener("click", showPairingQr);
+pairQrClose.addEventListener("click", () => {
+  pairQrOverlay.hidden = true;
 });
 
 // -- rendering --------------------------------------------------------------
@@ -131,6 +217,7 @@ async function send(text) {
 
   busy = true;
   statusDot.className = "bar__dot busy";
+  setCompanionWorking(true);
   spokenReply = "";
   addMessage("you", text);
   input.value = "";
@@ -184,6 +271,7 @@ async function send(text) {
     currentBubble = null;
     busy = false;
     statusDot.className = "bar__dot live";
+    setCompanionWorking(false);
   }
 }
 
@@ -373,6 +461,7 @@ async function tapAsk(widgetId, ask) {
   }
   busy = true;
   statusDot.className = "bar__dot busy";
+  setCompanionWorking(true);
   addMessage("you", ask);
   const bubble = addMessage("jarvis", "");
   bubble.classList.add("cursor");
@@ -421,6 +510,7 @@ async function tapAsk(widgetId, ask) {
     bubble.classList.remove("cursor");
     busy = false;
     statusDot.className = "bar__dot live";
+    setCompanionWorking(false);
   }
 }
 
@@ -537,6 +627,7 @@ function stopRecording() {
 }
 
 async function sendVoice(blob) {
+  setCompanionWorking(true);
   const bubble = addMessage("you", "…");
   bubble.classList.add("cursor");
   try {
@@ -568,6 +659,8 @@ async function sendVoice(blob) {
     bubble.remove();
     addError("Could not reach the transcriber.");
     statusDot.className = "bar__dot live";
+  } finally {
+    setCompanionWorking(false);
   }
 }
 
@@ -638,6 +731,30 @@ if (desktopMode) {
     .catch(() => {
       log.innerHTML = "";
       addError("JARVIS could not create a local desktop session. Close and reopen the app.");
+    });
+} else if (pairingCode) {
+  pairScreen.hidden = true;
+  appScreen.hidden = true;
+  pairProgress.hidden = false;
+  fetchWithTimeout("/api/pairing/exchange", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: pairingCode }),
+  })
+    .then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "QR code expired or already used.");
+      return connect(data.token);
+    })
+    .then((connected) => {
+      if (!connected) throw new Error(pairError.textContent || "Could not connect to JARVIS.");
+      pairProgress.hidden = true;
+    })
+    .catch((error) => {
+      pairProgress.hidden = true;
+      pairScreen.hidden = false;
+      pairError.textContent = error.message
+        || "Pairing failed or expired. Keep JARVIS open and scan a new QR code.";
     });
 } else if (token) {
   connect(token).then((ok) => {
