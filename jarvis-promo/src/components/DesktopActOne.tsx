@@ -120,7 +120,7 @@ export const DesktopActOne: React.FC = () => {
           style={{
             opacity: interpolate(
               frame,
-              [DESKTOP_BEATS.hook.voiceCard, 75, 298, 335],
+              [DESKTOP_BEATS.hook.voiceCard, 155, 298, 335],
               [0, 1, 1, 0],
               { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
             ),
@@ -206,12 +206,11 @@ export const DesktopActOne: React.FC = () => {
                   const wave = interpolate(
                     frame,
                     [
-                      65, 85, 105, 125, 145, 165, 185, 205, 225, 245,
-                      265, 285, 305, 325, 345, 365,
+                      150, 162, 174, 186, 198, 210, 222, 234, 246, 258,
                     ],
                     [
                       0.2, 0.9, 0.3, 0.8, 0.25, 1, 0.35, 0.82,
-                      0.2, 0.92, 0.32, 0.72, 0.24, 1, 0.36, 0.84,
+                      0.2, 0.92,
                     ],
                     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
                   );
@@ -222,7 +221,7 @@ export const DesktopActOne: React.FC = () => {
                   );
                   const barProgress = interpolate(
                     frame,
-                    [65, 190],
+                    [150, 270],
                     [0, 1],
                     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
                   );
@@ -270,7 +269,7 @@ export const DesktopActOne: React.FC = () => {
             >
               <div
                 style={{
-                  width: `${interpolate(frame, [65, 205], [0, 100], {
+                  width: `${interpolate(frame, [150, 270], [0, 100], {
                     extrapolateLeft: "clamp",
                     extrapolateRight: "clamp",
                   })}%`,
@@ -325,7 +324,7 @@ export const DesktopActOne: React.FC = () => {
             position: "absolute",
             top: 300,
             right: 24,
-            opacity: interpolate(frame, [245, 265, 345, 365], [0, 1, 1, 0], {
+            opacity: interpolate(frame, [285, 300, 342, 360], [0, 1, 1, 0], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             }),
@@ -354,7 +353,7 @@ export const DesktopActOne: React.FC = () => {
                   boxShadow: "0 0 15px rgba(255, 194, 71, 0.62)",
                   translate: `0px ${interpolate(
                     frame,
-                    [250, 258, 266, 274, 282, 290, 298, 306, 314, 322],
+                    [285, 293, 301, 309, 317, 325, 333, 341, 349, 357],
                     index === 0
                       ? [0, -6, 0, 0, -3, 0, 0, -6, 0, 0]
                       : index === 1

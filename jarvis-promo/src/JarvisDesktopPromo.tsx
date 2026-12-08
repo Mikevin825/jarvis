@@ -5,6 +5,7 @@ import { DesktopActFour } from "./components/DesktopActFour";
 import { DesktopActOne } from "./components/DesktopActOne";
 import { DesktopActThree } from "./components/DesktopActThree";
 import { DesktopActTwo } from "./components/DesktopActTwo";
+import { DesktopPromoAudio } from "./components/DesktopPromoAudio";
 import { DESKTOP_ACTS } from "./desktopPromoTimeline";
 import { THEME } from "./theme";
 
@@ -52,5 +53,6 @@ export const JarvisDesktopPromo: React.FC = () => (
     >
       <DesktopActFive />
     </Sequence>
+    <DesktopPromoAudio />
   </AbsoluteFill>
 );

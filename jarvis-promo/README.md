@@ -1,4 +1,4 @@
-# Jarvis Five-Minute Promo
+k# Jarvis Five-Minute Promo
 
 `JarvisFiveMinPromo` is a self-contained, 5-minute Remotion composition at
 1080 × 1920 and 30 fps (9,000 frames). The previous `WhatsAppPromo` remains
@@ -44,10 +44,13 @@ device; other voice transcription providers are configurable.
 
 ## Audio cues
 
-No voiceover or sound-effect assets are bundled, so the composition is silent
-until assets are supplied. Act-by-act `<Audio>` / `staticFile()` insertion
-points and restrained UI SFX cues are noted beside each scene in
-`src/JarvisFiveMinPromo.tsx`. Keep any supplied audio files under `public/`.
+The desktop composition includes the supplied voiceover clips, a restrained
+ambient bed, and quiet UI/alert cues. Audio assets are served from
+`public/audio/desktop/`; their frame starts and clip lengths are configured in
+`src/desktopPromoTimeline.ts` and sequenced in
+`src/components/DesktopPromoAudio.tsx`. Voice clips are kept at full level,
+while music and effects stay low beneath narration. The vertical promo remains
+silent until its own audio is added.
 
 ## Run and validate
 
